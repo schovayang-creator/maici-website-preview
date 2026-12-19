@@ -1,0 +1,38 @@
+name: Publish reviewed MAICI preview
+on: workflow_dispatch
+permissions: {}
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Verify and unpack approved site
+        run: |
+          echo '3642a40a07e53d15a97c7f690a889f7e562293952e1e0412690d36b788ae67dc  maici-preview-site.zip' | sha256sum -c -
+          mkdir _site
+          unzip -q maici-preview-site.zip -d _site
+          test -f _site/index.html && test -f _site/404.html && test -f _site/.nojekyll
+      - uses: actions/upload-pages-artifact@v5.0.1
+        with:
+          path: _site
+          include-hidden-files: true
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
